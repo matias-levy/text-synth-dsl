@@ -1,5 +1,3 @@
-import { version } from "node:process";
-
-const greeting: string = "Hello, TypeScript with Node.js!";
-console.log(greeting);
-console.log(`Running on Node.js version: ${version}`);
+import { parse } from "./parser/parser.js";
+const result = parse("2 * (3 + 4) ast");
+console.log(result.ast.value);
