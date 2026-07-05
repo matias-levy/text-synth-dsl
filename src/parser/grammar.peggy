@@ -6,6 +6,14 @@ _ "whitespace"
 
 EOF = !.
 
+Keyword
+  = "seed" !IdentifierChar
+  / "let" !IdentifierChar
+  / "shuffle" !IdentifierChar
+
+IdentifierChar
+  = [a-zA-Z0-9_]
+
 Program
   = _ body:(TopLevel _)* EOF {
       return {
@@ -15,34 +23,55 @@ Program
     }
 
 TopLevel
-  = Expression / Statement
+  = Statement
 
 Statement
-  = Assignment / Seed
+  = AssignmentStatement / SeedStatement / EvalStatement
 
-Assignment
+AssignmentStatement
   = identifier:Identifier _ "=" _ value:Expression {
       return {
-        type: "Assignment",
+        type: "AssignmentStatement",
         identifier,
         value
       };
     }
 
-Seed
+SeedStatement
   = "seed" _ "(" _ value:Number _ ")" {
       return {
-        type: "Seed",
+        type: "SeedStatement",
+        value
+      };
+    }
+
+EvalStatement
+  = "eval" _ "(" _ value:Expression _ ")" {
+      return {
+        type: "EvalStatement",
         value
       };
     }
 
 Expression
-  = RepeatExpression
+  = ConcatenationExpression
+  /RepeatExpression
   / ChoiceExpression
   / GroupedExpression
   / LiteralExpression
   / IdentifierExpression
+
+ConcatenationExpression
+  = _ first:Primary rest:(_ "+" _ Primary)+ {
+      return {
+        type: "ConcatenationExpression",
+        options: [
+          first,
+          ...rest.map(([, , , expr]) => expr)
+        ]
+      };
+    }
+
 
 ChoiceExpression
   = _ first:Primary rest:(_ "|" _ Primary)+ {
@@ -86,7 +115,7 @@ IdentifierExpression
   = id:Identifier { return { type: "Identifier", value: id }; }
 
 Identifier
-  = [a-zA-Z_][a-zA-Z0-9_]* { return text(); }
+  = !Keyword [a-zA-Z_][a-zA-Z0-9_]* { return text(); }
 
 Number
   = [0-9]+ { return parseInt(text(), 10); }
