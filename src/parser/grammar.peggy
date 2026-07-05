@@ -72,7 +72,6 @@ ConcatenationExpression
       };
     }
 
-
 ChoiceExpression
   = _ first:(Primary ItemWeight?) rest:(_ "|" _ Primary ItemWeight?)+ {
     const options = [];
