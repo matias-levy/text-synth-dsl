@@ -55,7 +55,7 @@ EvalStatement
 
 Expression
   = ConcatenationExpression
-  /RepeatExpression
+  / RepeatExpression
   / ChoiceExpression
   / GroupedExpression
   / LiteralExpression
@@ -74,15 +74,18 @@ ConcatenationExpression
 
 
 ChoiceExpression
-  = _ first:Primary rest:(_ "|" _ Primary)+ {
-      return {
-        type: "ChoiceExpression",
-        options: [
-          first,
-          ...rest.map(([, , , expr]) => expr)
-        ]
-      };
-    }
+  = _ first:(Primary ItemWeight?) rest:(_ "|" _ Primary ItemWeight?)+ {
+    const options = [];
+      options.push({ expr: first[0], weight: first[1] ? Number(first[1]) : null });
+      rest.forEach(([,,, expr, weight]) => {
+        options.push({ expr, weight: weight ? Number(weight) : null });
+      });
+    
+    return { type: "ChoiceExpression", options };
+  }
+
+ItemWeight
+  = _ ":" _ weight:Number { return weight; }
 
 RepeatExpression
   = expr:Primary _ "*" _ count:Number {

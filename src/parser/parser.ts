@@ -290,8 +290,9 @@ function peg$parse(input, options) {
   const peg$c6 = "eval";
   const peg$c7 = "+";
   const peg$c8 = "|";
-  const peg$c9 = "*";
-  const peg$c10 = "\"";
+  const peg$c9 = ":";
+  const peg$c10 = "*";
+  const peg$c11 = "\"";
 
   const peg$r0 = /^[ \t\r\n]/;
   const peg$r1 = /^[a-zA-Z0-9_]/;
@@ -311,11 +312,12 @@ function peg$parse(input, options) {
   const peg$e9 = peg$literalExpectation("eval", false);
   const peg$e10 = peg$literalExpectation("+", false);
   const peg$e11 = peg$literalExpectation("|", false);
-  const peg$e12 = peg$literalExpectation("*", false);
-  const peg$e13 = peg$literalExpectation("\"", false);
-  const peg$e14 = peg$classExpectation(["\""], true, false, false);
-  const peg$e15 = peg$classExpectation([["a", "z"], ["A", "Z"], "_"], false, false, false);
-  const peg$e16 = peg$classExpectation([["0", "9"]], false, false, false);
+  const peg$e12 = peg$literalExpectation(":", false);
+  const peg$e13 = peg$literalExpectation("*", false);
+  const peg$e14 = peg$literalExpectation("\"", false);
+  const peg$e15 = peg$classExpectation(["\""], true, false, false);
+  const peg$e16 = peg$classExpectation([["a", "z"], ["A", "Z"], "_"], false, false, false);
+  const peg$e17 = peg$classExpectation([["0", "9"]], false, false, false);
 // @ts-ignore
 
   function peg$f0(body) {
@@ -377,20 +379,23 @@ function peg$parse(input, options) {
 
   function peg$f5(first, rest) {
 // @ts-ignore
-      return {
+    const options = [];
 // @ts-ignore
-        type: "ChoiceExpression",
+      options.push({ expr: first[0], weight: first[1] ? Number(first[1]) : null });
 // @ts-ignore
-        options: [
+      rest.forEach(([,,, expr, weight]) => {
 // @ts-ignore
-          first,
+        options.push({ expr, weight: weight ? Number(weight) : null });
+      });
+    
 // @ts-ignore
-          ...rest.map(([, , , expr]) => expr)
-        ]
-      };
+    return { type: "ChoiceExpression", options };
   }// @ts-ignore
 
-  function peg$f6(expr, count) {
+  function peg$f6(weight) {// @ts-ignore
+    return weight;  }// @ts-ignore
+
+  function peg$f7(expr, count) {
 // @ts-ignore
       return {
 // @ts-ignore
@@ -402,26 +407,26 @@ function peg$parse(input, options) {
       };
   }// @ts-ignore
 
-  function peg$f7(expr) {
+  function peg$f8(expr) {
 // @ts-ignore
       return { type: "GroupedExpression", expr };
   }// @ts-ignore
 
-  function peg$f8(chars) {
+  function peg$f9(chars) {
 // @ts-ignore
       return chars.join("");
   }// @ts-ignore
 
-  function peg$f9(string) {// @ts-ignore
+  function peg$f10(string) {// @ts-ignore
     return { type: "LiteralExpression", value: string };  }// @ts-ignore
 
-  function peg$f10(id) {// @ts-ignore
+  function peg$f11(id) {// @ts-ignore
     return { type: "Identifier", value: id };  }// @ts-ignore
 
-  function peg$f11() {// @ts-ignore
+  function peg$f12() {// @ts-ignore
     return text();  }// @ts-ignore
 
-  function peg$f12() {// @ts-ignore
+  function peg$f13() {// @ts-ignore
     return parseInt(text(), 10);  }
 // @ts-ignore
   let peg$currPos = options.peg$currPos | 0;
@@ -1557,14 +1562,36 @@ peg$parseConcatenationExpression() {
   function // @ts-ignore
 peg$parseChoiceExpression() {
 // @ts-ignore
-    let s0, s1, s2, s3, s4, s5, s6, s7, s8;
+    let s0, s1, s2, s3, s4, s5, s6, s7, s8, s9;
 
 // @ts-ignore
     s0 = peg$currPos;
 // @ts-ignore
     s1 = peg$parse_();
 // @ts-ignore
-    s2 = peg$parsePrimary();
+    s2 = peg$currPos;
+// @ts-ignore
+    s3 = peg$parsePrimary();
+// @ts-ignore
+    if (s3 !== peg$FAILED) {
+// @ts-ignore
+      s4 = peg$parseItemWeight();
+// @ts-ignore
+      if (s4 === peg$FAILED) {
+// @ts-ignore
+        s4 = null;
+      }
+// @ts-ignore
+      s3 = [s3, s4];
+// @ts-ignore
+      s2 = s3;
+// @ts-ignore
+    } else {
+// @ts-ignore
+      peg$currPos = s2;
+// @ts-ignore
+      s2 = peg$FAILED;
+    }
 // @ts-ignore
     if (s2 !== peg$FAILED) {
 // @ts-ignore
@@ -1595,7 +1622,14 @@ peg$parseChoiceExpression() {
 // @ts-ignore
         if (s8 !== peg$FAILED) {
 // @ts-ignore
-          s5 = [s5, s6, s7, s8];
+          s9 = peg$parseItemWeight();
+// @ts-ignore
+          if (s9 === peg$FAILED) {
+// @ts-ignore
+            s9 = null;
+          }
+// @ts-ignore
+          s5 = [s5, s6, s7, s8, s9];
 // @ts-ignore
           s4 = s5;
 // @ts-ignore
@@ -1644,7 +1678,14 @@ peg$parseChoiceExpression() {
 // @ts-ignore
             if (s8 !== peg$FAILED) {
 // @ts-ignore
-              s5 = [s5, s6, s7, s8];
+              s9 = peg$parseItemWeight();
+// @ts-ignore
+              if (s9 === peg$FAILED) {
+// @ts-ignore
+                s9 = null;
+              }
+// @ts-ignore
+              s5 = [s5, s6, s7, s8, s9];
 // @ts-ignore
               s4 = s5;
 // @ts-ignore
@@ -1694,6 +1735,60 @@ peg$parseChoiceExpression() {
 
 // @ts-ignore
   function // @ts-ignore
+peg$parseItemWeight() {
+// @ts-ignore
+    let s0, s1, s2, s3, s4;
+
+// @ts-ignore
+    s0 = peg$currPos;
+// @ts-ignore
+    s1 = peg$parse_();
+// @ts-ignore
+    if (input.charCodeAt(peg$currPos) === 58) {
+// @ts-ignore
+      s2 = peg$c9;
+// @ts-ignore
+      peg$currPos++;
+// @ts-ignore
+    } else {
+// @ts-ignore
+      s2 = peg$FAILED;
+// @ts-ignore
+      if (peg$silentFails === 0) { peg$fail(peg$e12); }
+    }
+// @ts-ignore
+    if (s2 !== peg$FAILED) {
+// @ts-ignore
+      s3 = peg$parse_();
+// @ts-ignore
+      s4 = peg$parseNumber();
+// @ts-ignore
+      if (s4 !== peg$FAILED) {
+// @ts-ignore
+        peg$savedPos = s0;
+// @ts-ignore
+        s0 = peg$f6(s4);
+// @ts-ignore
+      } else {
+// @ts-ignore
+        peg$currPos = s0;
+// @ts-ignore
+        s0 = peg$FAILED;
+      }
+// @ts-ignore
+    } else {
+// @ts-ignore
+      peg$currPos = s0;
+// @ts-ignore
+      s0 = peg$FAILED;
+    }
+
+// @ts-ignore
+    return s0;
+  }
+
+// @ts-ignore
+  function // @ts-ignore
 peg$parseRepeatExpression() {
 // @ts-ignore
     let s0, s1, s2, s3, s4, s5;
@@ -1709,7 +1804,7 @@ peg$parseRepeatExpression() {
 // @ts-ignore
       if (input.charCodeAt(peg$currPos) === 42) {
 // @ts-ignore
-        s3 = peg$c9;
+        s3 = peg$c10;
 // @ts-ignore
         peg$currPos++;
 // @ts-ignore
@@ -1717,7 +1812,7 @@ peg$parseRepeatExpression() {
 // @ts-ignore
         s3 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e12); }
+        if (peg$silentFails === 0) { peg$fail(peg$e13); }
       }
 // @ts-ignore
       if (s3 !== peg$FAILED) {
@@ -1730,7 +1825,7 @@ peg$parseRepeatExpression() {
 // @ts-ignore
           peg$savedPos = s0;
 // @ts-ignore
-          s0 = peg$f6(s1, s5);
+          s0 = peg$f7(s1, s5);
 // @ts-ignore
         } else {
 // @ts-ignore
@@ -1806,7 +1901,7 @@ peg$parseGroupedExpression() {
 // @ts-ignore
           peg$savedPos = s0;
 // @ts-ignore
-          s0 = peg$f7(s3);
+          s0 = peg$f8(s3);
 // @ts-ignore
         } else {
 // @ts-ignore
@@ -1846,7 +1941,7 @@ peg$parseString() {
 // @ts-ignore
     if (input.charCodeAt(peg$currPos) === 34) {
 // @ts-ignore
-      s2 = peg$c10;
+      s2 = peg$c11;
 // @ts-ignore
       peg$currPos++;
 // @ts-ignore
@@ -1854,7 +1949,7 @@ peg$parseString() {
 // @ts-ignore
       s2 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e13); }
+      if (peg$silentFails === 0) { peg$fail(peg$e14); }
     }
 // @ts-ignore
     if (s2 !== peg$FAILED) {
@@ -1871,7 +1966,7 @@ peg$parseString() {
 // @ts-ignore
         s4 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e14); }
+        if (peg$silentFails === 0) { peg$fail(peg$e15); }
       }
 // @ts-ignore
       while (s4 !== peg$FAILED) {
@@ -1888,13 +1983,13 @@ peg$parseString() {
 // @ts-ignore
           s4 = peg$FAILED;
 // @ts-ignore
-          if (peg$silentFails === 0) { peg$fail(peg$e14); }
+          if (peg$silentFails === 0) { peg$fail(peg$e15); }
         }
       }
 // @ts-ignore
       if (input.charCodeAt(peg$currPos) === 34) {
 // @ts-ignore
-        s4 = peg$c10;
+        s4 = peg$c11;
 // @ts-ignore
         peg$currPos++;
 // @ts-ignore
@@ -1902,14 +1997,14 @@ peg$parseString() {
 // @ts-ignore
         s4 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e13); }
+        if (peg$silentFails === 0) { peg$fail(peg$e14); }
       }
 // @ts-ignore
       if (s4 !== peg$FAILED) {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s0 = peg$f8(s3);
+        s0 = peg$f9(s3);
 // @ts-ignore
       } else {
 // @ts-ignore
@@ -1944,7 +2039,7 @@ peg$parseLiteralExpression() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s1 = peg$f9(s1);
+      s1 = peg$f10(s1);
     }
 // @ts-ignore
     s0 = s1;
@@ -1991,7 +2086,7 @@ peg$parseIdentifierExpression() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s1 = peg$f10(s1);
+      s1 = peg$f11(s1);
     }
 // @ts-ignore
     s0 = s1;
@@ -2040,7 +2135,7 @@ peg$parseIdentifier() {
 // @ts-ignore
         s2 = peg$FAILED;
 // @ts-ignore
-        if (peg$silentFails === 0) { peg$fail(peg$e15); }
+        if (peg$silentFails === 0) { peg$fail(peg$e16); }
       }
 // @ts-ignore
       if (s2 !== peg$FAILED) {
@@ -2080,7 +2175,7 @@ peg$parseIdentifier() {
 // @ts-ignore
         peg$savedPos = s0;
 // @ts-ignore
-        s0 = peg$f11();
+        s0 = peg$f12();
 // @ts-ignore
       } else {
 // @ts-ignore
@@ -2121,7 +2216,7 @@ peg$parseNumber() {
 // @ts-ignore
       s2 = peg$FAILED;
 // @ts-ignore
-      if (peg$silentFails === 0) { peg$fail(peg$e16); }
+      if (peg$silentFails === 0) { peg$fail(peg$e17); }
     }
 // @ts-ignore
     if (s2 !== peg$FAILED) {
@@ -2140,7 +2235,7 @@ peg$parseNumber() {
 // @ts-ignore
           s2 = peg$FAILED;
 // @ts-ignore
-          if (peg$silentFails === 0) { peg$fail(peg$e16); }
+          if (peg$silentFails === 0) { peg$fail(peg$e17); }
         }
       }
 // @ts-ignore
@@ -2153,7 +2248,7 @@ peg$parseNumber() {
 // @ts-ignore
       peg$savedPos = s0;
 // @ts-ignore
-      s1 = peg$f12();
+      s1 = peg$f13();
     }
 // @ts-ignore
     s0 = s1;
@@ -2346,8 +2441,9 @@ export type ConcatenationExpression = {
 };
 export type ChoiceExpression = {
   type: "ChoiceExpression";
-  options: [Primary, ...Primary[]];
+  options: { expr: Primary; weight: number | null }[];
 };
+export type ItemWeight = Number_1;
 export type RepeatExpression = {
   type: "RepeatExpression";
   expr: Primary;
