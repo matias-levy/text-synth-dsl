@@ -1,3 +1,7 @@
+{
+  const textEncoder = new TextEncoder();
+}
+
 Start
   = Program
 
@@ -8,8 +12,7 @@ EOF = !.
 
 Keyword
   = "seed" !IdentifierChar
-  / "let" !IdentifierChar
-  / "shuffle" !IdentifierChar
+  / "eval" !IdentifierChar
 
 IdentifierChar
   = [a-zA-Z0-9_]
@@ -26,7 +29,7 @@ TopLevel
   = Statement
 
 Statement
-  = AssignmentStatement / SeedStatement / EvalStatement
+  = AssignmentStatement / FunctionCall
 
 AssignmentStatement
   = identifier:Identifier _ "=" _ value:Expression {
@@ -37,29 +40,32 @@ AssignmentStatement
       };
     }
 
-SeedStatement
-  = "seed" _ "(" _ value:Number _ ")" {
-      return {
-        type: "SeedStatement",
-        value
-      };
-    }
-
-EvalStatement
-  = "eval" _ "(" _ value:Expression _ ")" {
-      return {
-        type: "EvalStatement",
-        value
-      };
-    }
-
 Expression
-  = ConcatenationExpression
+  = FunctionCall
+  / ConcatenationExpression
   / RepeatExpression
   / ChoiceExpression
   / GroupedExpression
   / LiteralExpression
   / IdentifierExpression
+  
+FunctionCall
+  = identifier:Identifier _ "(" _ args:ExpressionList _ ")" {
+      return {
+        type: "FunctionCall",
+        identifier,
+        args
+      };
+    }
+
+FunctionArgument
+  = Expression
+  / Number
+
+ExpressionList
+  = _ first:FunctionArgument* rest:(_ "," _ FunctionArgument)* {
+      return [...first, ...rest.map(([, , , expr]) => expr)];
+    }
 
 ConcatenationExpression
   = _ first:Primary rest:(_ "+" _ Primary)+ {
@@ -106,7 +112,7 @@ String
     }
 
 LiteralExpression
-  = string:String { return { type: "LiteralExpression", value: string }; }
+  = string:String { return { type: "LiteralExpression", value: new Uint8Array(textEncoder.encode(string)) }; }
 
 Primary
   = LiteralExpression
@@ -117,7 +123,7 @@ IdentifierExpression
   = id:Identifier { return { type: "Identifier", value: id }; }
 
 Identifier
-  = !Keyword [a-zA-Z_][a-zA-Z0-9_]* { return text(); }
+  = [a-zA-Z_][a-zA-Z0-9_]* { return text(); }
 
 Number
   = [0-9]+ { return parseInt(text(), 10); }

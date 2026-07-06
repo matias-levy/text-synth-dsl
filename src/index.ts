@@ -1,49 +1,100 @@
-import { parse, type Expression } from "./parser/parser.js";
+import {
+  parse,
+  type Expression,
+  type ExpressionList,
+} from "./parser/parser.js";
 import { PRNG } from "./prng.js";
 
 const program = `
-seed(12)
-a = "qwertyuio"*80
-b = "asdfghjkl"*10
-c = a:6 | b:2
-eval(c*100)
+a = (range(65, 90)) | (range(97, 122))
+eval(a*90)
 `;
 
-type Variables = Map<string, Expression>;
-type Seed = number | null;
+const textDecoder = new TextDecoder("iso-8859-1");
 
-const compile = (program: string): string => {
+type Variables = Map<string, Expression>;
+
+const compile = (program: string): Uint8Array => {
   const ast = parse(program).body;
-  console.log(JSON.stringify(ast, null, 2));
+  // console.log(JSON.stringify(ast, null, 2));
   const variables: Variables = new Map();
-  let seed: Seed = null;
-  let result = "";
+  let result: Uint8Array = new Uint8Array();
   const prng = new PRNG((Math.random() * 2 ** 32) >>> 0);
 
   ast.forEach((statement) => {
     switch (statement.type) {
       case "AssignmentStatement":
-        variables.set(statement.identifier, statement.value);
+        let value = statement.value;
+        if (statement.value.type === "FunctionCall") {
+          const functionName = statement.value.identifier;
+          const functionArgs = statement.value.args;
+          if (
+            functionName === "eval" &&
+            functionArgs &&
+            functionArgs.length === 1
+          ) {
+            const evalExpression = functionArgs[0]!;
+            if (typeof evalExpression === "number") {
+              throw new Error("Eval argument must be an expression");
+            }
+            value = {
+              type: "LiteralExpression",
+              value: evaluate(evalExpression, variables, prng),
+            };
+          }
+        }
+        variables.set(statement.identifier, value);
         break;
-      case "SeedStatement":
-        seed = statement.value;
-        prng.setSeed(seed);
-        break;
-      case "EvalStatement":
-        result += evaluate(statement.value, variables, prng);
+      case "FunctionCall":
+        const functionName = statement.identifier;
+        const functionArgs = statement.args;
+        if (
+          functionName === "eval" &&
+          functionArgs &&
+          functionArgs.length === 1
+        ) {
+          const evalExpression = functionArgs[0]!;
+          if (typeof evalExpression === "number") {
+            throw new Error("Eval argument must be an expression");
+          }
+          result = new Uint8Array([
+            ...result,
+            ...evaluate(evalExpression, variables, prng),
+          ]);
+        }
+        if (
+          functionName === "seed" &&
+          functionArgs &&
+          functionArgs.length === 1
+        ) {
+          const seedValue = Number(functionArgs[0]!);
+          prng.setSeed(seedValue);
+        }
         break;
     }
   });
   return result;
 };
 
-const evaluate = (expression: Expression, variables: Variables, prng: PRNG) => {
+const evaluate = (
+  expression: Expression,
+  variables: Variables,
+  prng: PRNG
+): Uint8Array => {
   const type = expression.type;
-  let result = "";
+  let result: Uint8Array = new Uint8Array();
   switch (type) {
+    case "FunctionCall":
+      const functionName = expression.identifier;
+      const functionArgs = expression.args;
+      result = runLibraryFunction(functionName, functionArgs, variables, prng);
+      break;
     case "ConcatenationExpression":
       expression.options.forEach((option) => {
-        result += evaluate(option, variables, prng);
+        result = new Uint8Array([
+          ...result,
+          ...evaluate(option, variables, prng),
+        ]);
       });
       break;
     case "ChoiceExpression":
@@ -65,7 +116,10 @@ const evaluate = (expression: Expression, variables: Variables, prng: PRNG) => {
       break;
     case "RepeatExpression":
       for (let i = 0; i < expression.count; i++) {
-        result += evaluate(expression.expr, variables, prng);
+        result = new Uint8Array([
+          ...result,
+          ...evaluate(expression.expr, variables, prng),
+        ]);
       }
       break;
     case "GroupedExpression":
@@ -87,4 +141,32 @@ const evaluate = (expression: Expression, variables: Variables, prng: PRNG) => {
   return result;
 };
 
-console.log(JSON.stringify(compile(program), null, 2));
+const runLibraryFunction = (
+  functionName: string,
+  functionArgs: ExpressionList,
+  variables: Variables,
+  prng: PRNG
+): Uint8Array => {
+  switch (functionName) {
+    case "reverse":
+      return new Uint8Array([
+        ...evaluate(functionArgs[0] as Expression, variables, prng).reverse(),
+      ]);
+    case "range":
+      const start = functionArgs[0] as number;
+      const end = functionArgs[1] as number;
+      const arr = Array.from({ length: end - start + 1 }, (_, i) => start + i);
+      const arr8 = new Uint8Array(arr);
+      return arr8;
+    default:
+      throw new Error(`Unknown function: ${functionName}`);
+  }
+};
+
+try {
+  const output = compile(program);
+  console.log("output:", textDecoder.decode(output));
+  console.log("output length:", output.length);
+} catch (error) {
+  console.error((error as Error).message);
+}
