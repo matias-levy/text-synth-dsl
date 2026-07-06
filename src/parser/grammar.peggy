@@ -63,8 +63,8 @@ FunctionArgument
   / Number
 
 ExpressionList
-  = _ first:FunctionArgument* rest:(_ "," _ FunctionArgument)* {
-      return [...first, ...rest.map(([, , , expr]) => expr)];
+  = _ first:FunctionArgument? rest:(_ "," _ FunctionArgument)* {
+      return [first, ...rest.map(([, , , expr]) => expr)];
     }
 
 ConcatenationExpression

@@ -350,7 +350,7 @@ function peg$parse(input, options) {
 
   function peg$f3(first, rest) {
 // @ts-ignore
-      return [...first, ...rest.map(([, , , expr]) => expr)];
+      return [first, ...rest.map(([, , , expr]) => expr)];
   }// @ts-ignore
 
   function peg$f4(first, rest) {
@@ -1110,15 +1110,11 @@ peg$parseExpressionList() {
 // @ts-ignore
     s1 = peg$parse_();
 // @ts-ignore
-    s2 = [];
+    s2 = peg$parseFunctionArgument();
 // @ts-ignore
-    s3 = peg$parseFunctionArgument();
+    if (s2 === peg$FAILED) {
 // @ts-ignore
-    while (s3 !== peg$FAILED) {
-// @ts-ignore
-      s2.push(s3);
-// @ts-ignore
-      s3 = peg$parseFunctionArgument();
+      s2 = null;
     }
 // @ts-ignore
     s3 = [];
@@ -2214,7 +2210,7 @@ export type FunctionCall = {
   args: ExpressionList;
 };
 export type FunctionArgument = Expression | Number_1;
-export type ExpressionList = [...FunctionArgument[], ...FunctionArgument[]];
+export type ExpressionList = [FunctionArgument | null, ...FunctionArgument[]];
 export type ConcatenationExpression = {
   type: "ConcatenationExpression";
   options: [Primary, ...Primary[]];
