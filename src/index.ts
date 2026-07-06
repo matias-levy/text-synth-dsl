@@ -6,13 +6,15 @@ import {
 import { PRNG } from "./prng.js";
 
 const program = `
-a = (range(65, 90)) | (range(97, 122))
-eval(a*90)
+a = eval(expand(range(65, 90), 60))
+eval(reverse(a))
 `;
 
 const textDecoder = new TextDecoder("iso-8859-1");
 
 type Variables = Map<string, Expression>;
+
+const RESERVED_WORDS = new Set(["seed", "eval", "reverse", "range"]);
 
 const compile = (program: string): Uint8Array => {
   const ast = parse(program).body;
@@ -24,6 +26,9 @@ const compile = (program: string): Uint8Array => {
   ast.forEach((statement) => {
     switch (statement.type) {
       case "AssignmentStatement":
+        if (RESERVED_WORDS.has(statement.identifier)) {
+          throw new Error(`${statement.identifier} is a reserved word`);
+        }
         let value = statement.value;
         if (statement.value.type === "FunctionCall") {
           const functionName = statement.value.identifier;
@@ -148,16 +153,24 @@ const runLibraryFunction = (
   prng: PRNG
 ): Uint8Array => {
   switch (functionName) {
-    case "reverse":
+    case "reverse": {
       return new Uint8Array([
         ...evaluate(functionArgs[0] as Expression, variables, prng).reverse(),
       ]);
-    case "range":
+    }
+    case "range": {
       const start = functionArgs[0] as number;
       const end = functionArgs[1] as number;
       const arr = Array.from({ length: end - start + 1 }, (_, i) => start + i);
       const arr8 = new Uint8Array(arr);
       return arr8;
+    }
+    case "expand": {
+      const expr = functionArgs[0] as Expression;
+      const count = functionArgs[1] as number;
+      const arr = Array.from(evaluate(expr, variables, prng));
+      return new Uint8Array(arr.flatMap((item) => Array(count).fill(item)));
+    }
     default:
       throw new Error(`Unknown function: ${functionName}`);
   }
